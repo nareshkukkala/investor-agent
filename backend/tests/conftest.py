@@ -3,7 +3,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
-
+from fastapi.testclient import TestClient
 
 @pytest.fixture(scope="function")
 def engine():
@@ -18,8 +18,20 @@ def engine():
     yield eng
     Base.metadata.drop_all(eng)
 
-
 @pytest.fixture(scope="function")
 def db(engine):
     with Session(engine) as session:
         yield session
+
+@pytest.fixture(scope="function")
+def client(engine):
+    from main import app
+    from dependencies import get_db
+
+    def override_get_db():
+        with Session(engine) as session:
+            yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    yield TestClient(app, follow_redirects=False)
+    app.dependency_overrides.clear()
