@@ -1,0 +1,19 @@
+# backend/config.py
+from pydantic_settings import BaseSettings
+from pathlib import Path
+
+class Settings(BaseSettings):
+    database_url: str
+    test_database_url: str = ""
+    anthropic_api_key: str
+    google_client_id: str
+    google_client_secret: str
+    jwt_secret: str
+    frontend_url: str = "http://localhost:5173"
+    skills_dir: str = "../skills"
+
+    model_config = {"env_file": ".env"}
+
+settings = Settings()
+
+SKILLS_PATH = Path(__file__).parent / settings.skills_dir
