@@ -17,3 +17,5 @@ class Settings(BaseSettings):
 settings = Settings()
 
 SKILLS_PATH = Path(__file__).parent / settings.skills_dir
+if not SKILLS_PATH.exists():
+    raise ValueError(f"SKILLS_PATH does not exist: {SKILLS_PATH}. Check SKILLS_DIR in .env")

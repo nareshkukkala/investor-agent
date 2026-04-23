@@ -12,6 +12,7 @@ def engine():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+    import models  # noqa: F401 — registers ORM models to Base.metadata
     from database import Base
     Base.metadata.create_all(eng)
     yield eng
