@@ -11,3 +11,4 @@ frontend/dist/
 # Misc
 .DS_Store
 .superpowers/
+*.pdf
