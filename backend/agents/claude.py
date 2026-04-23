@@ -11,6 +11,8 @@ async def stream_agent_response(
     model: str = "claude-opus-4-7",
     max_tokens: int = 4096,
 ) -> AsyncGenerator[str, None]:
+    # SDK stream() is synchronous — blocks the event loop per request.
+    # For concurrent load, wrap in asyncio.to_thread.
     with anthropic_client.messages.stream(
         model=model,
         max_tokens=max_tokens,
