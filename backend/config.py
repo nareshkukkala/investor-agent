@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     backend_url: str = "http://localhost:8000"
     cookie_secure: bool = False
     skills_dir: str = "../skills"
+    fred_api_key: str = ""
 
     model_config = {"env_file": ".env"}
 
