@@ -20,3 +20,93 @@ def test_fred_tool_schema_has_required_fields():
 def test_all_agents_match_known_slugs():
     from agents.loader import AGENT_SKILLS
     assert set(AGENT_TOOLS.keys()) == set(AGENT_SKILLS.keys())
+
+import pytest
+from unittest.mock import AsyncMock, MagicMock, patch
+
+
+@pytest.mark.asyncio
+async def test_fetch_fred_series_returns_observations():
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json.return_value = {
+        "observations": [
+            {"date": "2025-01-01", "value": "6.85"},
+            {"date": "2024-12-01", "value": "6.72"},
+            {"date": "2024-11-01", "value": "6.60"},
+        ]
+    }
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.get = AsyncMock(return_value=mock_response)
+
+    with patch("tools.fetchers.httpx.AsyncClient", return_value=mock_client):
+        from tools.fetchers import fetch_fred_series
+        result = await fetch_fred_series("MORTGAGE30US", limit=3)
+
+    assert result["series_id"] == "MORTGAGE30US"
+    assert len(result["observations"]) == 3
+    assert result["observations"][0]["value"] == "6.85"
+    assert result["observations"][0]["date"] == "2025-01-01"
+
+
+@pytest.mark.asyncio
+async def test_fetch_fred_series_skips_missing_values():
+    mock_response = MagicMock()
+    mock_response.status_code = 200
+    mock_response.raise_for_status = MagicMock()
+    mock_response.json.return_value = {
+        "observations": [
+            {"date": "2025-01-01", "value": "."},
+            {"date": "2024-12-01", "value": "6.72"},
+        ]
+    }
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.get = AsyncMock(return_value=mock_response)
+
+    with patch("tools.fetchers.httpx.AsyncClient", return_value=mock_client):
+        from tools.fetchers import fetch_fred_series
+        result = await fetch_fred_series("MORTGAGE30US", limit=3)
+
+    assert len(result["observations"]) == 1
+    assert result["observations"][0]["value"] == "6.72"
+
+
+@pytest.mark.asyncio
+async def test_fetch_fred_series_invalid_key_raises():
+    mock_response = MagicMock()
+    mock_response.status_code = 403
+    mock_response.text = "Bad API key"
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.get = AsyncMock(return_value=mock_response)
+
+    with patch("tools.fetchers.httpx.AsyncClient", return_value=mock_client):
+        from tools.fetchers import fetch_fred_series
+        with pytest.raises(ValueError, match="invalid or missing"):
+            await fetch_fred_series("MORTGAGE30US")
+
+
+@pytest.mark.asyncio
+async def test_fetch_fred_series_bad_series_raises():
+    mock_response = MagicMock()
+    mock_response.status_code = 400
+    mock_response.text = "Series does not exist"
+
+    mock_client = AsyncMock()
+    mock_client.__aenter__ = AsyncMock(return_value=mock_client)
+    mock_client.__aexit__ = AsyncMock(return_value=False)
+    mock_client.get = AsyncMock(return_value=mock_response)
+
+    with patch("tools.fetchers.httpx.AsyncClient", return_value=mock_client):
+        from tools.fetchers import fetch_fred_series
+        with pytest.raises(ValueError, match="FRED API error"):
+            await fetch_fred_series("BADSERIESID")
