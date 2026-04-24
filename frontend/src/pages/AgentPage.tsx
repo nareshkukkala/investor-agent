@@ -1,9 +1,11 @@
-import { useParams } from 'react-router-dom'
+import { useParams, Navigate } from 'react-router-dom'
 import { AGENT_BY_SLUG } from '../constants/agents'
+import ChatAgent from '../components/ChatAgent'
+import FormAgent from '../components/FormAgent'
 
 export default function AgentPage() {
   const { slug } = useParams<{ slug: string }>()
-  const agent = slug ? AGENT_BY_SLUG[slug] : null
-  if (!agent) return <div className="p-8 text-slate-400">Agent not found.</div>
-  return <div className="p-8 text-slate-300">{agent.icon} {agent.name} — coming soon</div>
+  if (!slug || !AGENT_BY_SLUG[slug]) return <Navigate to="/" replace />
+  const agent = AGENT_BY_SLUG[slug]
+  return agent.type === 'chat' ? <ChatAgent agent={agent} /> : <FormAgent agent={agent} />
 }
