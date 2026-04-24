@@ -9,6 +9,12 @@ def make_tool_use_block(tool_id, name, input_data):
     block.id = tool_id
     block.name = name
     block.input = input_data
+    block.model_dump = MagicMock(return_value={
+        "type": "tool_use",
+        "id": tool_id,
+        "name": name,
+        "input": input_data,
+    })
     return block
 
 
@@ -16,6 +22,7 @@ def make_text_block(text):
     block = MagicMock()
     block.type = "text"
     block.text = text
+    block.model_dump = MagicMock(return_value={"type": "text", "text": text})
     return block
 
 
@@ -110,3 +117,39 @@ async def test_multiple_tool_calls_execute_concurrently():
     tool_events = [e for e in events if e["type"] == "tool"]
     assert len(tool_events) == 2
     assert mock_exec.call_count == 2
+
+
+@pytest.mark.asyncio
+async def test_tool_error_yields_text_not_exception():
+    """When execute_tool raises, Claude should still get a response (via is_error tool_result)."""
+    tool_block = make_tool_use_block(
+        "tu_err", "get_fred_series",
+        {"series_id": "BADID", "series_name": "Bad Series"},
+    )
+    mock_create_response = MagicMock()
+    mock_create_response.stop_reason = "tool_use"
+    mock_create_response.content = [tool_block]
+    # The tool_block needs model_dump() to work
+    tool_block.model_dump = MagicMock(return_value={
+        "type": "tool_use", "id": "tu_err", "name": "get_fred_series",
+        "input": {"series_id": "BADID", "series_name": "Bad Series"},
+    })
+
+    mock_stream = make_stream(["I could not retrieve that data."])
+
+    with patch("agents.claude.anthropic_client.messages.create", return_value=mock_create_response):
+        with patch("agents.claude.anthropic_client.messages.stream", return_value=mock_stream):
+            with patch("agents.claude.execute_tool", new_callable=AsyncMock) as mock_exec:
+                mock_exec.side_effect = ValueError("FRED API key invalid or missing")
+                from agents.claude import stream_agent_response_with_tools
+                events = []
+                async for event in stream_agent_response_with_tools(
+                    system_prompt="You are a financial analyst.",
+                    messages=[{"role": "user", "content": "What is the rate?"}],
+                    tools=[{"name": "get_fred_series"}],
+                ):
+                    events.append(event)
+
+    text_events = [e for e in events if e["type"] == "text"]
+    assert len(text_events) > 0
+    assert "".join(e["text"] for e in text_events) == "I could not retrieve that data."

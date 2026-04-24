@@ -52,26 +52,34 @@ async def stream_agent_response_with_tools(
             name = block.input.get("series_name", block.input.get("series_id", "data"))
             yield {"type": "tool", "name": f"Fetching FRED {name}…"}
 
-        # Execute all tool calls concurrently
-        tool_results = await asyncio.gather(*[
-            execute_tool(block.name, block.input)
-            for block in tool_use_blocks
-        ])
+        # Execute all tool calls concurrently; capture errors instead of raising
+        raw_results = await asyncio.gather(
+            *[execute_tool(block.name, block.input) for block in tool_use_blocks],
+            return_exceptions=True,
+        )
+
+        # Build tool_result content, marking failures with is_error
+        tool_result_content = []
+        for block, result in zip(tool_use_blocks, raw_results):
+            if isinstance(result, Exception):
+                tool_result_content.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": f"Error fetching data: {result}",
+                    "is_error": True,
+                })
+            else:
+                tool_result_content.append({
+                    "type": "tool_result",
+                    "tool_use_id": block.id,
+                    "content": result,
+                })
 
         # Build updated messages with assistant response + tool results
+        # Convert SDK ContentBlock objects to dicts for serialization safety
         updated_messages = messages + [
-            {"role": "assistant", "content": response.content},
-            {
-                "role": "user",
-                "content": [
-                    {
-                        "type": "tool_result",
-                        "tool_use_id": block.id,
-                        "content": result,
-                    }
-                    for block, result in zip(tool_use_blocks, tool_results)
-                ],
-            },
+            {"role": "assistant", "content": [b.model_dump() for b in response.content]},
+            {"role": "user", "content": tool_result_content},
         ]
 
         # Step 3: stream final response with tool results incorporated
