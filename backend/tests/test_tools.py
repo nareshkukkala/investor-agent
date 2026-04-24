@@ -110,3 +110,42 @@ async def test_fetch_fred_series_bad_series_raises():
         from tools.fetchers import fetch_fred_series
         with pytest.raises(ValueError, match="FRED API error"):
             await fetch_fred_series("BADSERIESID")
+
+
+@pytest.mark.asyncio
+async def test_executor_dispatches_get_fred_series():
+    with patch("tools.executor.fetch_fred_series", new_callable=AsyncMock) as mock_fetch:
+        mock_fetch.return_value = {
+            "series_id": "MORTGAGE30US",
+            "observations": [{"date": "2025-01-01", "value": "6.85"}],
+        }
+        from tools.executor import execute_tool
+        result = await execute_tool(
+            "get_fred_series",
+            {"series_id": "MORTGAGE30US", "series_name": "30yr Mortgage Rate"},
+        )
+
+    import json
+    parsed = json.loads(result)
+    assert parsed["series_id"] == "MORTGAGE30US"
+    assert parsed["observations"][0]["value"] == "6.85"
+    mock_fetch.assert_called_once_with("MORTGAGE30US", limit=3)
+
+
+@pytest.mark.asyncio
+async def test_executor_passes_custom_limit():
+    with patch("tools.executor.fetch_fred_series", new_callable=AsyncMock) as mock_fetch:
+        mock_fetch.return_value = {"series_id": "CPIAUCSL", "observations": []}
+        from tools.executor import execute_tool
+        await execute_tool(
+            "get_fred_series",
+            {"series_id": "CPIAUCSL", "series_name": "US CPI", "limit": 5},
+        )
+    mock_fetch.assert_called_once_with("CPIAUCSL", limit=5)
+
+
+@pytest.mark.asyncio
+async def test_executor_unknown_tool_raises():
+    from tools.executor import execute_tool
+    with pytest.raises(ValueError, match="Unknown tool"):
+        await execute_tool("get_nonexistent_tool", {})
