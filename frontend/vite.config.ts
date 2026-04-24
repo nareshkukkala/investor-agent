@@ -6,9 +6,9 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
     proxy: {
-      '/auth': 'http://localhost:8000',
-      '/chat': 'http://localhost:8000',
-      '/analyze': 'http://localhost:8000',
+      '/auth':    { target: 'http://localhost:8000', changeOrigin: true },
+      '/chat':    { target: 'http://localhost:8000', changeOrigin: true },
+      '/analyze': { target: 'http://localhost:8000', changeOrigin: true },
     },
   },
 })
