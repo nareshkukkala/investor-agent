@@ -11,12 +11,14 @@ export async function* streamChatFetch(
   agentSlug: string,
   message: string,
   conversationId?: string,
+  signal?: AbortSignal,
 ): AsyncGenerator<{ text?: string; conversation_id?: string }> {
   const res = await fetch(`/chat/${agentSlug}`, {
     method: 'POST',
     credentials: 'include',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ message, conversation_id: conversationId ?? null }),
+    signal,
   })
   if (!res.ok) throw new Error(`Chat failed: ${res.status}`)
   const reader = res.body!.getReader()

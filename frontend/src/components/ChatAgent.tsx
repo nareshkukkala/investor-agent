@@ -10,6 +10,7 @@ export default function ChatAgent({ agent }: { agent: AgentMeta }) {
   const [messages, setMessages] = useState<Message[]>([])
   const [conversationId, setConversationId] = useState<string | undefined>()
   const [input, setInput] = useState('')
+  const [historyKey, setHistoryKey] = useState(0)
   const bottomRef = useRef<HTMLDivElement>(null)
   const { streaming, streamingText, sendMessage } = useChatStream(agent.slug)
 
@@ -19,8 +20,12 @@ export default function ChatAgent({ agent }: { agent: AgentMeta }) {
 
   const loadConversation = async (conv: Conversation) => {
     setConversationId(conv.id)
-    const msgs = await getMessages(conv.id)
-    setMessages(msgs)
+    try {
+      const msgs = await getMessages(conv.id)
+      setMessages(msgs)
+    } catch {
+      setMessages([])
+    }
   }
 
   const startNew = () => {
@@ -38,7 +43,10 @@ export default function ChatAgent({ agent }: { agent: AgentMeta }) {
     await sendMessage(
       text,
       conversationId,
-      (id) => setConversationId(id),
+      (id) => {
+        setConversationId(id)
+        setHistoryKey(k => k + 1)
+      },
       (fullText) => {
         const assistantMsg: Message = { id: crypto.randomUUID(), role: 'assistant', content: fullText, created_at: new Date().toISOString() }
         setMessages(prev => [...prev, assistantMsg])
@@ -48,7 +56,7 @@ export default function ChatAgent({ agent }: { agent: AgentMeta }) {
 
   return (
     <div className="flex h-full">
-      <HistoryPanel agentSlug={agent.slug} activeId={conversationId} onSelect={loadConversation} onNew={startNew} />
+      <HistoryPanel agentSlug={agent.slug} activeId={conversationId} onSelect={loadConversation} onNew={startNew} refreshKey={historyKey} />
 
       <div className="flex-1 flex flex-col">
         <div className="px-6 py-3 border-b border-slate-800">

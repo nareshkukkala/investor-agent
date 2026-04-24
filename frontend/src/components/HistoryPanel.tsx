@@ -7,14 +7,15 @@ interface Props {
   activeId: string | undefined
   onSelect: (conv: Conversation) => void
   onNew: () => void
+  refreshKey: number
 }
 
-export default function HistoryPanel({ agentSlug, activeId, onSelect, onNew }: Props) {
+export default function HistoryPanel({ agentSlug, activeId, onSelect, onNew, refreshKey }: Props) {
   const [conversations, setConversations] = useState<Conversation[]>([])
 
   useEffect(() => {
     listConversations(agentSlug).then(setConversations).catch(console.error)
-  }, [agentSlug])
+  }, [agentSlug, refreshKey])
 
   return (
     <div className="w-56 border-r border-slate-800 flex flex-col py-4 flex-shrink-0">
