@@ -58,7 +58,7 @@ export default function FormAgent({ agent }: { agent: AgentMeta }) {
     const inputData: Record<string, unknown> = {}
     for (const f of fields) {
       const val = values[f.key]
-      if (!val && f.required) {
+      if (f.required && (val === undefined || val === '')) {
         alert(`${f.label} is required`)
         return
       }
@@ -131,7 +131,7 @@ export default function FormAgent({ agent }: { agent: AgentMeta }) {
                   className="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-slate-200 focus:outline-none focus:border-blue-600"
                 >
                   <option value="">Select...</option>
-                  {f.options!.map(o => <option key={o} value={o}>{o}</option>)}
+                  {(f.options ?? []).map(o => <option key={o} value={o}>{o}</option>)}
                 </select>
               ) : (
                 <input
