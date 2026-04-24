@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --color-surface: #1e293b;
+  --color-border: #334155;
+}
+
+body {
+  background-color: #0f172a;
+  color: #e2e8f0;
+}
