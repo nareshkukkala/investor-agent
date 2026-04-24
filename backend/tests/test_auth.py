@@ -16,6 +16,7 @@ def test_me_with_valid_token(client, db):
     db.add(user)
     db.commit()
     token = create_jwt(str(user.id))
-    response = client.get("/auth/me", cookies={"access_token": token})
+    client.cookies.set("access_token", token)
+    response = client.get("/auth/me")
     assert response.status_code == 200
     assert response.json()["email"] == "u@test.com"

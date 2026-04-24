@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     google_client_secret: str
     jwt_secret: str
     frontend_url: str = "http://localhost:5173"
+    backend_url: str = "http://localhost:8000"
+    cookie_secure: bool = False
     skills_dir: str = "../skills"
 
     model_config = {"env_file": ".env"}

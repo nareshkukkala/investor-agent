@@ -10,6 +10,8 @@ def engine():
     eng = create_engine(
         "sqlite:///:memory:",
         connect_args={"check_same_thread": False},
+        # StaticPool forces all connections to share the same in-memory DB,
+        # allowing the db fixture and the client fixture to see each other's writes.
         poolclass=StaticPool,
     )
     import models  # noqa: F401 — registers ORM models to Base.metadata
