@@ -17,5 +17,6 @@ def test_fred_tool_schema_has_required_fields():
     assert "series_name" in schema["input_schema"]["properties"]
     assert schema["input_schema"]["required"] == ["series_id", "series_name"]
 
-def test_all_ten_agents_present():
-    assert len(AGENT_TOOLS) == 10
+def test_all_agents_match_known_slugs():
+    from agents.loader import AGENT_SKILLS
+    assert set(AGENT_TOOLS.keys()) == set(AGENT_SKILLS.keys())

@@ -1,4 +1,5 @@
 # backend/tools/definitions.py
+from agents.loader import AGENT_SKILLS
 
 FRED_TOOL_SCHEMA = {
     "name": "get_fred_series",
@@ -41,20 +42,11 @@ DATA_AGENTS = {
     "tax-1031-watchdog",
 }
 
-_ALL_SLUGS = [
-    "deal-sourcer",
-    "market-analyst",
-    "financial-analyst",
-    "feasibility-analyst",
-    "deal-memo-writer",
-    "asset-manager",
-    "strategy-ops",
-    "lp-communications",
-    "acquisitions-coordinator",
-    "tax-1031-watchdog",
-]
-
 AGENT_TOOLS: dict[str, list[dict]] = {
     slug: [FRED_TOOL_SCHEMA] if slug in DATA_AGENTS else []
-    for slug in _ALL_SLUGS
+    for slug in AGENT_SKILLS
 }
+
+assert DATA_AGENTS <= set(AGENT_SKILLS), (
+    f"DATA_AGENTS contains unknown slugs: {DATA_AGENTS - set(AGENT_SKILLS)}"
+)
