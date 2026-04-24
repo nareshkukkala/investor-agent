@@ -12,7 +12,7 @@ export async function* streamChatFetch(
   message: string,
   conversationId?: string,
   signal?: AbortSignal,
-): AsyncGenerator<{ text?: string; conversation_id?: string }> {
+): AsyncGenerator<{ text?: string; conversation_id?: string; tool?: string }> {
   const res = await fetch(`/chat/${agentSlug}`, {
     method: 'POST',
     credentials: 'include',

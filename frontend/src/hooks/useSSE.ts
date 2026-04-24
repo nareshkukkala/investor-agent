@@ -4,6 +4,7 @@ import { streamChatFetch } from '../api/chat'
 export function useChatStream(agentSlug: string) {
   const [streaming, setStreaming] = useState(false)
   const [streamingText, setStreamingText] = useState('')
+  const [toolStatus, setToolStatus] = useState('')
   const abortRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
@@ -22,11 +23,14 @@ export function useChatStream(agentSlug: string) {
 
     setStreaming(true)
     setStreamingText('')
+    setToolStatus('')
     let full = ''
     try {
       for await (const chunk of streamChatFetch(agentSlug, message, conversationId, controller.signal)) {
         if (chunk.conversation_id) onConversationId(chunk.conversation_id)
+        if (chunk.tool) setToolStatus(chunk.tool)
         if (chunk.text) {
+          setToolStatus('')
           full += chunk.text
           setStreamingText(full)
         }
@@ -38,8 +42,9 @@ export function useChatStream(agentSlug: string) {
     } finally {
       setStreaming(false)
       setStreamingText('')
+      setToolStatus('')
     }
   }, [agentSlug])
 
-  return { streaming, streamingText, sendMessage }
+  return { streaming, streamingText, toolStatus, sendMessage }
 }

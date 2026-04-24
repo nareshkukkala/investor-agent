@@ -12,7 +12,7 @@ export default function ChatAgent({ agent }: { agent: AgentMeta }) {
   const [input, setInput] = useState('')
   const [historyKey, setHistoryKey] = useState(0)
   const bottomRef = useRef<HTMLDivElement>(null)
-  const { streaming, streamingText, sendMessage } = useChatStream(agent.slug)
+  const { streaming, streamingText, toolStatus, sendMessage } = useChatStream(agent.slug)
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -80,7 +80,12 @@ export default function ChatAgent({ agent }: { agent: AgentMeta }) {
               </div>
             </div>
           ))}
-          {streaming && (
+          {toolStatus && (
+            <div className="flex justify-start">
+              <div className="text-slate-500 text-xs px-2 py-1">⚡ {toolStatus}</div>
+            </div>
+          )}
+          {streaming && streamingText && (
             <div className="flex justify-start">
               <StreamingMessage text={streamingText} />
             </div>
