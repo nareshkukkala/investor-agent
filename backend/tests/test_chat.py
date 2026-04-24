@@ -32,12 +32,15 @@ def test_chat_creates_conversation(client, db):
     c, user = authed(client, db)
     async def fake_stream(*args, **kwargs):
         yield "Hello from agent"
+    async def fake_stream_with_tools(*args, **kwargs):
+        yield {"type": "text", "text": "Hello from agent with tools"}
     with patch("routers.chat.stream_agent_response", side_effect=fake_stream):
-        with patch("routers.chat.load_skill", return_value="system prompt"):
-            response = c.post(
-                f"/chat/{VALID_AGENT}",
-                json={"message": "find me deals"},
-            )
+        with patch("routers.chat.stream_agent_response_with_tools", side_effect=fake_stream_with_tools):
+            with patch("routers.chat.load_skill", return_value="system prompt"):
+                response = c.post(
+                    f"/chat/{VALID_AGENT}",
+                    json={"message": "find me deals"},
+                )
     assert response.status_code == 200
     from models import Conversation
     convs = db.query(Conversation).filter_by(user_id=user.id).all()
