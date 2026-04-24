@@ -10,7 +10,7 @@ const CATEGORY_LABELS = {
 
 export default function Home() {
   const { user } = useAuth()
-  const firstName = user?.name.split(' ')[0] ?? 'there'
+  const firstName = user?.name?.split(' ')[0] ?? 'there'
 
   return (
     <div className="p-8">
