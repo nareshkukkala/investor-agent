@@ -5,7 +5,14 @@ import anthropic
 from config import settings
 from tools.executor import execute_tool
 
-anthropic_client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+_anthropic_client: anthropic.Anthropic | None = None
+
+
+def _get_client() -> anthropic.Anthropic:
+    global _anthropic_client
+    if _anthropic_client is None:
+        _anthropic_client = anthropic.Anthropic(api_key=settings.anthropic_api_key)
+    return _anthropic_client
 
 
 async def stream_agent_response(
@@ -16,7 +23,7 @@ async def stream_agent_response(
 ) -> AsyncGenerator[str, None]:
     # SDK stream() is synchronous — blocks the event loop per request.
     # For concurrent load, wrap in asyncio.to_thread.
-    with anthropic_client.messages.stream(
+    with _get_client().messages.stream(
         model=model,
         max_tokens=max_tokens,
         system=system_prompt,
@@ -36,7 +43,7 @@ async def stream_agent_response_with_tools(
     # Yields {"type": "tool", "name": "..."} or {"type": "text", "text": "..."}
 
     # Step 1: non-streaming call — Claude may request tool use
-    response = anthropic_client.messages.create(
+    response = _get_client().messages.create(
         model=model,
         max_tokens=max_tokens,
         system=system_prompt,
@@ -83,7 +90,7 @@ async def stream_agent_response_with_tools(
         ]
 
         # Step 3: stream final response with tool results incorporated
-        with anthropic_client.messages.stream(
+        with _get_client().messages.stream(
             model=model,
             max_tokens=max_tokens,
             system=system_prompt,

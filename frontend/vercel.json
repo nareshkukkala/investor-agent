@@ -1,0 +1,16 @@
+{
+  "rewrites": [
+    {
+      "source": "/auth/:path*",
+      "destination": "https://investor-agent-api.vercel.app/auth/:path*"
+    },
+    {
+      "source": "/chat/:path*",
+      "destination": "https://investor-agent-api.vercel.app/chat/:path*"
+    },
+    {
+      "source": "/analyze/:path*",
+      "destination": "https://investor-agent-api.vercel.app/analyze/:path*"
+    }
+  ]
+}
